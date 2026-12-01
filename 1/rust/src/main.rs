@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::HashMap,
     fs::File,
     io::{BufRead, BufReader},
 };
@@ -14,7 +14,7 @@ fn main() {
 
     let buffer = BufReader::new(file);
 
-    let mut counter: BTreeMap<i32, i32> = BTreeMap::new();
+    let mut counter: HashMap<i32, i32> = HashMap::new();
 
     for line in buffer.lines() {
         let number: i32 = line
