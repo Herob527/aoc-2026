@@ -1,4 +1,8 @@
-use std::{collections::{BTreeMap}, fs::File, io::{BufRead, BufReader}};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{BufRead, BufReader},
+};
 
 const FILE_PATH: &str = "../input/input.txt";
 
@@ -13,17 +17,21 @@ fn main() {
     let mut counter: BTreeMap<i32, i32> = BTreeMap::new();
 
     for line in buffer.lines() {
-        let number: i32 = line.expect("Failed to read line").parse().expect("Failed to parse");
+        let number: i32 = line
+            .expect("Failed to read line")
+            .parse()
+            .expect("Failed to parse");
         *counter.entry(number).or_insert(0) += 1;
     }
     let sorted = {
-        let mut to_sort: Vec<(i32, i32)>= counter.into_iter().collect();
-        to_sort.sort_by(|a, b|
-            b.1.cmp(&a.1)
-        );
+        let mut to_sort: Vec<(i32, i32)> = counter.into_iter().collect();
+        to_sort.sort_by(|a, b| b.1.cmp(&a.1));
         to_sort
     };
     let most_occurent = sorted.iter().take(3).fold(1, |acc, cur| acc * cur.0);
     let least_occurent = sorted.iter().rev().take(3).fold(1, |acc, cur| acc * cur.0);
-    println!("{{ 'first part': {}, 'second part': {}}}", most_occurent, least_occurent);
+    println!(
+        "{{ 'first part': {}, 'second part': {}}}",
+        most_occurent, least_occurent
+    );
 }
