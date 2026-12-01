@@ -18,11 +18,9 @@ fn main() {
     }
     let sorted = {
         let mut to_sort: Vec<(i32, i32)>= counter.into_iter().collect();
-        to_sort.sort_by(|a, b| {
-            let test = a.1;
-            let test2 = b.1;
-            return test2.cmp(&test);
-        });
+        to_sort.sort_by(|a, b|
+            b.1.cmp(&a.1)
+        );
         to_sort
     };
     let most_occurent = sorted.iter().take(3).fold(1, |acc, cur| acc * cur.0);
