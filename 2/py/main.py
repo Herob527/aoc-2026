@@ -25,7 +25,7 @@ def task_2(field: str, program: str) -> tuple[str, int]:
     for _ in range(len(program)):
         promoted = ("", -1)
         for j in program_items.elements():
-            items = "".join([*str_items, j])
+            items = "".join(str_items) + j
             dist = task_1(field, items)
             if dist > promoted[1]:
                 promoted = (j, dist)
