@@ -50,7 +50,7 @@ def main():
         data["field"],
         data["program"],
     )
-    return {"task_1": task_1_res, "task_2": task_2_res}
+    return {"task_1": task_1_res, "task_2": task_2_res[1]}
 
 
 if __name__ == "__main__":
