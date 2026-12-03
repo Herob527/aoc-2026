@@ -14,8 +14,7 @@ class InvalidTypeException(Exception):
     expected_type: Any
 
     def __str__(self):
-        var_name = self.var.__str__()
-        return f"{var_name} is type of {type(self.var)}. Expected type: {self.expected_type}"
+        return f"{self.var} is type of {type(self.var)}. Expected type: {self.expected_type}"
 
 
 @dataclasses.dataclass()
@@ -31,12 +30,12 @@ class Content:
         forest_map = parsed["map"]
         inspect_diagonal = parsed["inspect_diagonal"]
 
-        if not isinstance(square_count, int):
+        if not type(square_count) == int:
             raise InvalidTypeException(square_count, int)
 
-        if not isinstance(forest_map, str):
+        if not type(forest_map) == str:
             raise InvalidTypeException(forest_map, str)
-        if not isinstance(inspect_diagonal, bool):
+        if not type(inspect_diagonal) == bool:
             raise InvalidTypeException(inspect_diagonal, bool)
 
         return cls(square_count, forest_map.strip(), inspect_diagonal)
