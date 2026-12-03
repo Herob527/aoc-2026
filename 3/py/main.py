@@ -7,7 +7,7 @@ TREE = "#"
 type Coords = tuple[int, int]
 
 
-def task(forest: str):
+def task(forest: str, inspect_diagonal: bool = True):
     """
     Tell, how many squares can be made from trees.
 
@@ -41,7 +41,7 @@ def task(forest: str):
                 are_trees_in_corners = all(has_tree(i["x"], i["y"]) for i in corners)
                 if are_trees_in_corners:
                     square_count += 1
-                if window_size < 2:
+                if window_size < 2 or inspect_diagonal == False:
                     continue
                 for i in range(1, window_size):
                     corner_offsets = [{"x": i}, {"y": i}, {"y": -i}, {"x": -i}]
