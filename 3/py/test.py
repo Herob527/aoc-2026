@@ -34,7 +34,7 @@ class Content:
 def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
-        with subtests.test():
+        with subtests.test(msg=f"Testing for {i.name}"):
             task = task_1(content.forest_map)
             if task is None:
                 raise NotImplementedError()
