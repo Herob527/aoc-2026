@@ -1,3 +1,5 @@
+from os import environ
+import math
 import dataclasses
 from collections.abc import Generator
 from pathlib import Path
@@ -12,8 +14,13 @@ class Coords:
     x: int
     y: int
 
-    def transform(self, x: int = 0, y: int = 0):
+    def transform(self, x: int = 0, y: int = 0) -> Coords:
         return Coords(x=self.x + x, y=self.y + y)
+
+    def distance(self, coord: Coords):
+        x_diff = pow(coord.x - self.x, 2)
+        y_diff = pow(coord.y - self.y, 2)
+        return math.sqrt(x_diff + y_diff)
 
 
 @dataclasses.dataclass()
@@ -74,6 +81,46 @@ def task(forest: str, inspect_diagonal: bool = True):
 
                     if is_rotated_square:
                         square_count += 1
+
+    return square_count
+
+
+def distances_test(forest: str):
+    """
+    Instead of using bounding box, let's use trees' position and from position create the rest of corners
+
+    Not sure how to tackle rotated cases for part 2 tho
+
+    """
+    square_count = 0
+    forest_map = forest.split("\n")
+    row_count = len(forest_map)
+    for y_index, layer in enumerate(forest_map):
+        trees = [
+            (item[1], Coords(item[0], y_index))
+            for item in enumerate(layer)
+            if item[1] == TREE
+        ]
+
+        for index, tree in enumerate(trees[:-1]):
+            _, coords = tree
+            next_trees = trees[index + 1 :]
+            distances = [*(int(coords.distance(x[1])) for x in next_trees)]
+            for distance in distances:
+                bottom_right = coords.transform(x=distance, y=distance)
+                bottom_left = coords.transform(y=distance)
+                if bottom_right.y >= row_count:
+                    continue
+
+                is_square = all(
+                    i == TREE
+                    for i in (
+                        forest_map[bottom_right.y][bottom_right.x],
+                        forest_map[bottom_left.y][bottom_left.x],
+                    )
+                )
+                if is_square:
+                    square_count += 1
 
     return square_count
 

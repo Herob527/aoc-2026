@@ -5,7 +5,7 @@ from typing import Any
 import yaml
 from pytest import Subtests
 
-from main import task
+from main import task, distances_test
 
 files = Path("../input/test").glob("*.yaml")
 
@@ -47,5 +47,10 @@ def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
         with subtests.test(msg=f"Testing for {i.name}"):
+
             result = task(content.forest_map, content.inspect_diagonal)
             assert result == content.square_count
+            # Testing new method
+            if not content.inspect_diagonal:
+                result = distances_test(content.forest_map)
+                assert result == content.square_count
