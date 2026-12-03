@@ -29,34 +29,49 @@ def task(forest: str, inspect_diagonal: bool = True):
         max_offset = row_length - window_size
         for x_offset in range(max_offset):
             for y_offset in range(max_offset):
-                corners = [
-                    {"x": x_offset, "y": y_offset},  # top left
-                    {"x": window_size + x_offset, "y": y_offset},  # top-right
-                    {"x": x_offset, "y": window_size + y_offset},  # bottom-left
-                    {
+                corners = {
+                    "top-left": {"x": x_offset, "y": y_offset},
+                    "top-right": {
+                        "x": window_size + x_offset,
+                        "y": y_offset,
+                    },
+                    "bottom-left": {
+                        "x": x_offset,
+                        "y": window_size + y_offset,
+                    },
+                    "bottom-right": {
                         "x": window_size + x_offset,
                         "y": window_size + y_offset,
-                    },  # bottom-right,
-                ]
-                are_trees_in_corners = all(has_tree(i["x"], i["y"]) for i in corners)
+                    },
+                }
+                are_trees_in_corners = all(
+                    has_tree(i["x"], i["y"]) for i in corners.values()
+                )
                 if are_trees_in_corners:
                     square_count += 1
                 if window_size < 2 or inspect_diagonal == False:
                     continue
                 for i in range(1, window_size):
-                    corner_offsets = [{"x": i}, {"y": i}, {"y": -i}, {"x": -i}]
-                    new_corners = []
-                    for index, new_offset in enumerate(corner_offsets):
+                    corner_offsets = {
+                        "top-left": {"x": i},
+                        "top-right": {"y": i},
+                        "bottom-left": {"y": -i},
+                        "bottom-right": {"x": -i},
+                    }
+                    new_corners = {}
+                    for offset_key, new_offset in corner_offsets.items():
                         key, val = next(iter(new_offset.items()))
-                        current_corner = corners[index]
-                        corner_val = corners[index][key] + val
+                        current_corner = corners[offset_key]
+                        corner_val = corners[offset_key][key] + val
                         offset_corner = {
                             **current_corner,
                             key: corner_val,
                         }
-                        new_corners.append(offset_corner)
+                        new_corners[offset_key] = offset_corner
 
-                    are_all_trees = all(has_tree(i["x"], i["y"]) for i in new_corners)
+                    are_all_trees = all(
+                        has_tree(i["x"], i["y"]) for i in new_corners.values()
+                    )
 
                     if are_all_trees:
                         square_count += 1
