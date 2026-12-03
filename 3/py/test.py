@@ -39,8 +39,8 @@ def test(subtests: Subtests):
             if task is None:
                 raise NotImplementedError()
             """
-            30 - highest number in examples so if something is beyond that, something is wrong
+            196 - highest number in examples so if something is beyond that, something is wrong
             """
-            if task > 30:
+            if task > 196:
                 raise Exception("Too many squares")
             assert task == content.square_count
