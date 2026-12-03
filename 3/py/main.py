@@ -20,6 +20,7 @@ def task_1(forest: str):
     square_count = 0
     arr = forest.split("\n")
     row_length = len(arr[0])
+    col_count = len(arr)
 
     def has_tree(x: int, y: int):
         row = arr[y]
@@ -28,9 +29,10 @@ def task_1(forest: str):
         return col == TREE
 
     for window_size in range(1, row_length):
-        max_offset = row_length - window_size
-        for x_offset in range(max_offset):
-            for y_offset in range(max_offset):
+        max_x_offset = row_length - window_size
+        max_y_offset = col_count - window_size
+        for x_offset in range(max_x_offset):
+            for y_offset in range(max_y_offset):
                 corners = [
                     (x_offset, y_offset),  # top left
                     (x_offset, window_size + y_offset),  # top-right
