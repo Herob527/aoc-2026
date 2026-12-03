@@ -10,7 +10,6 @@ from main import task
 files = Path("../input/test").glob("*.yaml")
 
 
-@dataclasses.dataclass()
 class InvalidTypeException(Exception):
     var: Any
     expected_type: Any
