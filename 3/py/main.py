@@ -1,5 +1,3 @@
-from math import sqrt
-import itertools
 from pathlib import Path
 
 path_to_forest = Path("../input/input.txt")
