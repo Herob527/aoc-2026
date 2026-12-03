@@ -49,7 +49,6 @@ def task(forest: str, inspect_diagonal: bool = True):
         return col == TREE
 
     for window_size in range(1, row_length):
-
         max_offset = row_length - window_size
         for x_offset in range(max_offset):
             for y_offset in range(max_offset):
