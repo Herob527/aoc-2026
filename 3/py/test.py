@@ -31,4 +31,9 @@ def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
         with subtests.test():
+            task = task_1(content.map)
+            if task is None:
+                raise NotImplementedError()
+            if task > 30:
+                raise Exception("Too many squares")
             assert task_1(content.map) == content.square_count
