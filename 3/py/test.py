@@ -11,36 +11,31 @@ files = Path("../input/test").glob("*.yaml")
 class Content:
     square_count: int
     forest_map: str
+    inspect_diagonal: bool
 
     @classmethod
     def from_str_yaml(cls, yaml_str: str) -> Content:
         parsed = yaml.load(yaml_str, Loader=yaml.Loader)
         square_count = parsed["square_count"]
         forest_map = parsed["map"]
+        inspect_diagonal = parsed["inspect_diagonal"]
 
-        if square_count is None or forest_map is None:
-            raise Exception(
-                f"Failed to parse {yaml_str}. Keys 'square_count' or 'map' are missing"
-            )
         if not isinstance(square_count, int):
-            raise Exception(f"Square count is not int. It is {type(square_count)}")
+            raise Exception(f"mquare_count is not int. It is {type(square_count)}")
 
         if not isinstance(forest_map, str):
-            raise Exception(f"Map is str. It is {type(forest_map)}")
+            raise Exception(f"map is not str. It is {type(forest_map)}")
+        if not isinstance(inspect_diagonal, bool):
+            raise Exception(
+                f"inspect_diagonal is not bool. It is {type(inspect_diagonal)}"
+            )
 
-        return cls(square_count, forest_map.strip())
+        return cls(square_count, forest_map.strip(), inspect_diagonal)
 
 
 def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
         with subtests.test(msg=f"Testing for {i.name}"):
-            task = task(content.forest_map)
-            if task is None:
-                raise NotImplementedError()
-            """
-            196 - highest number in examples so if something is beyond that, something is wrong
-            """
-            if task > 196:
-                raise Exception("Too many squares")
-            assert task == content.square_count
+            result = task(content.forest_map, content.inspect_diagonal)
+            assert result == content.square_count
