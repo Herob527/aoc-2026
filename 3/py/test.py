@@ -38,6 +38,9 @@ def test(subtests: Subtests):
             task = task_1(content.forest_map)
             if task is None:
                 raise NotImplementedError()
+            """
+            30 - highest number in examples so if something is beyond that, something is wrong
+            """
             if task > 30:
                 raise Exception("Too many squares")
             assert task == content.square_count
