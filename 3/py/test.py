@@ -10,7 +10,7 @@ files = Path("../input/test").glob("*.yaml")
 @dataclasses.dataclass()
 class Content:
     square_count: int
-    map: str
+    forest_map: str
 
     @classmethod
     def from_str_yaml(cls, yaml_str: str) -> Content:
@@ -35,7 +35,7 @@ def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
         with subtests.test():
-            task = task_1(content.map)
+            task = task_1(content.forest_map)
             if task is None:
                 raise NotImplementedError()
             if task > 30:
