@@ -66,8 +66,8 @@ def task(forest: str, inspect_diagonal: bool = True):
                     square_count += 1
                 if inspect_diagonal == False:
                     continue
-                for i in range(1, window_size):
-                    new_corners = corners.with_rotation(strength=i)
+                for rotation_strength in range(1, window_size):
+                    new_corners = corners.with_rotation(strength=rotation_strength)
 
                     are_all_trees = all(
                         has_tree(i.x, i.y) for i in new_corners.values()
