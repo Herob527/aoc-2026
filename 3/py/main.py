@@ -1,5 +1,5 @@
 import dataclasses
-from typing import TypedDict, Generator
+from collections.abc import Generator
 from pathlib import Path
 
 path_to_forest = Path("../input/input.txt")
