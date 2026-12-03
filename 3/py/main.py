@@ -9,7 +9,7 @@ TREE = "#"
 type Coords = tuple[int, int]
 
 
-def task_1(forest: str):
+def task(forest: str):
     """
     Tell, how many squares can be made from trees.
 
@@ -68,7 +68,7 @@ def task_1(forest: str):
 
 def main():
     content = path_to_forest.read_text().strip()
-    square_count = task_1(content)
+    square_count = task(content)
     print(square_count)
 
 

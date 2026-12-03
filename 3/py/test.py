@@ -1,4 +1,4 @@
-from main import task_1
+from main import task
 import dataclasses
 from pytest import Subtests
 from pathlib import Path
@@ -35,7 +35,7 @@ def test(subtests: Subtests):
     for i in files:
         content = Content.from_str_yaml(i.read_text())
         with subtests.test(msg=f"Testing for {i.name}"):
-            task = task_1(content.forest_map)
+            task = task(content.forest_map)
             if task is None:
                 raise NotImplementedError()
             """
