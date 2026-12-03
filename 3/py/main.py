@@ -60,19 +60,19 @@ def task(forest: str, inspect_diagonal: bool = True):
                         x=window_size + x_offset, y=window_size + y_offset
                     ),
                 )
-                are_trees_in_corners = all(has_tree(i.x, i.y) for i in corners.values())
-                if are_trees_in_corners:
+                is_square = all(has_tree(i.x, i.y) for i in corners.values())
+                if is_square:
                     square_count += 1
                 if inspect_diagonal == False:
                     continue
                 for rotation_strength in range(1, window_size):
                     new_corners = corners.with_rotation(strength=rotation_strength)
 
-                    are_all_trees = all(
+                    is_rotated_square = all(
                         has_tree(i.x, i.y) for i in new_corners.values()
                     )
 
-                    if are_all_trees:
+                    if is_rotated_square:
                         square_count += 1
 
     return square_count
