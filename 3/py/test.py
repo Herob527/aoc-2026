@@ -1,9 +1,11 @@
-from typing import Any
-from main import task
 import dataclasses
-from pytest import Subtests
 from pathlib import Path
+from typing import Any
+
 import yaml
+from pytest import Subtests
+
+from main import task
 
 files = Path("../input/test").glob("*.yaml")
 
