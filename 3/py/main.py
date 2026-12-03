@@ -39,13 +39,6 @@ class Corners:
 
 
 def task(forest: str, inspect_diagonal: bool = True):
-    """
-    Tell, how many squares can be made from trees.
-
-    Idea:
-        Brute force by scanning entire forest by increasingly larger window that moves on x and y and checks whether its corners have tree
-    """
-
     square_count = 0
     map = forest.split("\n")
     row_length = len(map[0])
