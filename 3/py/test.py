@@ -1,3 +1,4 @@
+from typing import Any
 from main import task
 import dataclasses
 from pytest import Subtests
@@ -5,6 +6,16 @@ from pathlib import Path
 import yaml
 
 files = Path("../input/test").glob("*.yaml")
+
+
+@dataclasses.dataclass()
+class InvalidTypeException(Exception):
+    var: Any
+    expected_type: Any
+
+    def __str__(self):
+        var_name = self.var.__str__()
+        return f"{var_name} is type of {type(self.var)}. Expected type: {self.expected_type}"
 
 
 @dataclasses.dataclass()
@@ -21,14 +32,12 @@ class Content:
         inspect_diagonal = parsed["inspect_diagonal"]
 
         if not isinstance(square_count, int):
-            raise Exception(f"mquare_count is not int. It is {type(square_count)}")
+            raise InvalidTypeException(square_count, int)
 
         if not isinstance(forest_map, str):
-            raise Exception(f"map is not str. It is {type(forest_map)}")
+            raise InvalidTypeException(forest_map, str)
         if not isinstance(inspect_diagonal, bool):
-            raise Exception(
-                f"inspect_diagonal is not bool. It is {type(inspect_diagonal)}"
-            )
+            raise InvalidTypeException(inspect_diagonal, bool)
 
         return cls(square_count, forest_map.strip(), inspect_diagonal)
 
