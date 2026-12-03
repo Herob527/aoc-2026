@@ -36,6 +36,7 @@ class Content:
 
         if not type(forest_map) == str:
             raise InvalidTypeException(forest_map, str)
+
         if not type(inspect_diagonal) == bool:
             raise InvalidTypeException(inspect_diagonal, bool)
 
