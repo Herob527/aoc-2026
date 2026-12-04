@@ -1,6 +1,6 @@
 # Note: I admit, I used ChatGPT for help.
 # Entire concept of using thesis is mine
-# Turns out, I had bugs like handling conflicts in validate_thesis and off-by-one in loop
+# Turns out, I had bugs like handling conflicts in validate_thesis and off-by-one in loop I failed to notice
 import copy
 from itertools import batched
 from pathlib import Path
