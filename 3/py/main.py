@@ -59,27 +59,19 @@ def task(forest: str, inspect_diagonal: bool = True):
         max_offset = row_length - window_size
         for x_offset in range(max_offset):
             for y_offset in range(max_offset):
-                corners = Corners(
-                    top_left=Coords(x=x_offset, y=y_offset),
-                    top_right=Coords(x=window_size + x_offset, y=y_offset),
-                    bottom_left=Coords(x=x_offset, y=window_size + y_offset),
-                    bottom_right=Coords(
-                        x=window_size + x_offset, y=window_size + y_offset
-                    ),
-                )
-                is_square = all(has_tree(i.x, i.y) for i in corners.values())
-                if is_square:
-                    square_count += 1
-                if inspect_diagonal == False:
-                    continue
-                for rotation_strength in range(1, window_size):
-                    new_corners = corners.with_rotation(strength=rotation_strength)
-
-                    is_rotated_square = all(
-                        has_tree(i.x, i.y) for i in new_corners.values()
-                    )
-
-                    if is_rotated_square:
+                for rotation_strength in range(
+                    0, window_size if inspect_diagonal else 1
+                ):
+                    corners = Corners(
+                        top_left=Coords(x=x_offset, y=y_offset),
+                        top_right=Coords(x=window_size + x_offset, y=y_offset),
+                        bottom_left=Coords(x=x_offset, y=window_size + y_offset),
+                        bottom_right=Coords(
+                            x=window_size + x_offset, y=window_size + y_offset
+                        ),
+                    ).with_rotation(rotation_strength)
+                    is_square = all(has_tree(i.x, i.y) for i in corners.values())
+                    if is_square:
                         square_count += 1
 
     return square_count
