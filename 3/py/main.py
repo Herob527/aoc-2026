@@ -59,9 +59,7 @@ def task(forest: str, inspect_diagonal: bool = True):
         max_offset = row_length - window_size
         for x_offset in range(max_offset):
             for y_offset in range(max_offset):
-                for rotation_strength in range(
-                    0, window_size if inspect_diagonal else 1
-                ):
+                for rotation_strength in range(window_size if inspect_diagonal else 1):
                     corners = Corners(
                         top_left=Coords(x=x_offset, y=y_offset),
                         top_right=Coords(x=window_size + x_offset, y=y_offset),
