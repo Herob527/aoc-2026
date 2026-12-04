@@ -1,17 +1,10 @@
 import copy
-from collections.abc import Iterable
-from itertools import batched, islice
+from itertools import batched
 from pathlib import Path
 
 INPUT_FILE = Path("../input/input.txt")
 
-SEQUENCE_ITEMS = {"r", "o", "y", "g", "b", "v"}
 WILD_CARD = "?"
-
-
-def nth[T](iterable: Iterable[T], n: int, default: T | None = None) -> T | None:
-    "Returns the nth item or a default value."
-    return next(islice(iterable, n, None), default)
 
 
 def get_shortest_sequence_len(line: str):
