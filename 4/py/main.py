@@ -1,3 +1,6 @@
+# Note: I admit, I used ChatGPT for help.
+# Entire concept of using thesis is mine
+# Turns out, I had bugs like handling conflicts in validate_thesis and off-by-one in loop
 import copy
 from itertools import batched
 from pathlib import Path
@@ -15,7 +18,7 @@ def get_shortest_sequence_len(line: str):
 
         def validate_thesis(
             window: list[str], other: tuple[str, ...]
-        ) -> [bool, list[str]]:
+        ) -> tuple[bool, list[str]]:
             new_window = window
             for index, character in enumerate(other):
                 both_are_chars = (
