@@ -1,9 +1,11 @@
-from re import subn
-from main import WILDCARD, mapping
-from pytest import Subtests
-from typing import TypedDict
-import yaml
 from pathlib import Path
+from re import subn
+from typing import TypedDict
+
+import yaml
+from pytest import Subtests
+
+from main import WILDCARD, mapping
 
 PATH_TO_TESTS = Path("../input/test.yaml")
 
