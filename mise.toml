@@ -1,0 +1,12 @@
+[tasks.scaffold_py]
+usage = '''
+arg <day> help="day of aoc"
+'''
+run = '''
+mkdir -p ${usage_day}/py
+mkdir -p ${usage_day}/input
+uv init --bare ${usage_day}/py
+touch ${usage_day}/py/main.py
+
+
+'''
