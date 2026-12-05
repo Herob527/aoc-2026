@@ -1,3 +1,6 @@
+from typing import TypedDict
+from numbers import Number
+from collections import deque
 import dataclasses
 import itertools
 from abc import ABC, abstractmethod
@@ -10,7 +13,22 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-PATH_TO_INPUT = Path("../input/input.txt")
+
+@dataclasses.dataclass()
+class InputPath:
+    path: Path
+    answer: int | None = None
+    max_presses: int | None = None
+    max_value: int | None = None
+
+
+inputs_paths: dict[str, InputPath] = {
+    "test": InputPath(Path("../input/input_test.txt"), 4268),
+    "part_1": InputPath(
+        Path("../input/input.txt"), int(environ.get("PART_1") or "-1"), max_presses=3
+    ),
+    "part_2": InputPath(Path("../input/input.txt"), max_value=9999),
+}
 
 WILDCARD = "_"
 
@@ -117,9 +135,23 @@ class SplitItem:
     template: str
     handler: BaseInstructionHandler
 
+    def __repr__(self):
+        return self.input
+
+
+def sliding_window(iterable, n):
+    "Collect data into overlapping fixed-length chunks or blocks."
+    # sliding_window('ABCDEFG', 3) → ABC BCD CDE DEF EFG
+    iterator = iter(iterable)
+    window = deque(itertools.islice(iterator, n - 1), maxlen=n)
+    for x in iterator:
+        window.append(x)
+        yield tuple(window)
+
 
 def task(buttons: str, max_presses: int | None = None, max_value: int | None = None):
     presses_count = max_presses
+    values = set()
     vals = buttons.split(" ")
 
     split = {
@@ -130,16 +162,17 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
         )
         for i in vals
     }
-    values = set()
     if presses_count is None:
         presses_count = len(split)
     numbers = {i for i in split if i.template == NumberInstructionHandler.template}
-    changers = {
+    transformers = {
         i
         for i in split
-        if i.template == TransformInstructionHandler.template and i.input[:2] == "[0"
+        if i.template == TransformInstructionHandler.template
+        and i.input.startswith("[0")
     }
-    firsts = {*numbers, *changers}
+    firsts = {*numbers, *transformers}
+    print(firsts)
 
     for presses in range(presses_count + 1):
         for products in itertools.product(split, repeat=presses):
@@ -158,19 +191,20 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
 
 
 def main():
-    data = PATH_TO_INPUT.read_text().strip()
-    task_1 = task(data, max_presses=3)
+    for test, data in inputs_paths.items():
+        print(f"Test {test}")
+        task_data = data.path.read_text().strip()
+        res = task(task_data, data.max_presses, data.max_value)
+        if data.answer is not None:
+            assert res == data.answer, f"{res} is invalid. Answer is {data.answer}"
+            print(res)
+
     # task_2 = task(data, max_value=9999)
     # print(task_2)
 
-    correct_answer = environ.get("PART_1")
-    if correct_answer is not None:
-        assert task_1 == int(correct_answer), f"{task_1} is invalid"
     # assert res > 900419, f"{res} is too low"
     # assert res == 4268, f"{res} is not equal to 4268"
     # assert res == 35332647, f"{res} is not equal to 35332647"
-
-    print(task_1)
 
 
 if __name__ == "__main__":
