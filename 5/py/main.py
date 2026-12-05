@@ -2,9 +2,13 @@ import dataclasses
 import itertools
 from abc import ABC, abstractmethod
 from math import floor
+from os import environ
 from pathlib import Path
 from re import subn
-from os import environ
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 PATH_TO_INPUT = Path("../input/input.txt")
 
@@ -155,15 +159,11 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
 
 def main():
     data = PATH_TO_INPUT.read_text().strip()
-    print("Working on it")
     task_1 = task(data, max_presses=3)
-    print(task_1)
-    task_2 = task(data, max_value=9999)
-    print(task_2)
+    # task_2 = task(data, max_value=9999)
+    # print(task_2)
 
     correct_answer = environ.get("PART_1")
-    assert task_1 > 7072, f"{task_1} is too low"
-    assert task_1 > 18215, f"{task_1} is too low"
     if correct_answer is not None:
         assert task_1 == int(correct_answer), f"{task_1} is invalid"
     # assert res > 900419, f"{res} is too low"
