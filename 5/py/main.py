@@ -105,18 +105,23 @@ mapping = {
 }
 
 
-def task_1(buttons: str):
+def task(buttons: str, max_presses: int | None = None, max_value: int | None = None):
+    presses_count = max_presses
+
     split = {(i, subn(r"\d+", WILDCARD, i)[0]) for i in buttons.split(" ")}
     values = set()
-    max_presses = 3
+    if presses_count is None:
+        presses_count = len(split)
 
-    for presses in range(max_presses + 1):
+    for presses in range(presses_count + 1):
         for products in itertools.product(split, repeat=presses):
             value = 0
 
             for product in products:
                 input, template = product
                 result = mapping[template].process(value, input)
+                if max_value is not None and result > max_value:
+                    break
                 value = result
 
             values.add(value)
@@ -125,15 +130,20 @@ def task_1(buttons: str):
 
 
 def main():
-    res = task_1(PATH_TO_INPUT.read_text().strip())
+    data = PATH_TO_INPUT.read_text().strip()
+    print("Working on it")
+    task_1 = task(data, max_presses=3)
+    print(task_1)
+    task_2 = task(data, max_value=9999)
+    print(task_2)
 
-    # assert res > 7072, f"{res} is too low"
-    # assert res > 18215, f"{res} is too low"
+    assert task_1 > 7072, f"{task_1} is too low"
+    assert task_1 > 18215, f"{task_1} is too low"
     # assert res > 900419, f"{res} is too low"
     # assert res == 4268, f"{res} is not equal to 4268"
     # assert res == 35332647, f"{res} is not equal to 35332647"
 
-    print(res)
+    print(task_1)
 
 
 if __name__ == "__main__":
