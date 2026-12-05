@@ -1,0 +1,28 @@
+from re import subn
+from main import WILDCARD, mapping
+from pytest import Subtests
+from typing import TypedDict
+import yaml
+from pathlib import Path
+
+PATH_TO_TESTS = Path("../input/test.yaml")
+
+
+class InputType(TypedDict):
+    input: str
+    result: int
+
+
+def test(subtests: Subtests):
+    cases: list[InputType] = yaml.safe_load(PATH_TO_TESTS.read_text())
+    for case in cases:
+        with subtests.test(msg=f"{case["input"]}"):
+            value = 0
+            split = [
+                (i, subn(r"\d+", WILDCARD, i)[0]) for i in case["input"].split(" ")
+            ]
+
+            for instruction, template in split:
+                print(value)
+                value = mapping[template].process(value, instruction)
+            assert value == case["result"]
