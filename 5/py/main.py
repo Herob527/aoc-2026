@@ -1,15 +1,12 @@
+import dataclasses
+from abc import ABC, abstractmethod
 from math import floor
-from abc import abstractmethod, ABC
+from pathlib import Path
+from re import subn
+
+PATH_TO_INPUT = Path("../input/input.txt")
 
 WILDCARD = "_"
-INSTRUCTIONS = [
-    f"[{WILDCARD}]",
-    f"[*{WILDCARD}]",
-    f"[/{WILDCARD}]",
-    f"[{WILDCARD}->{WILDCARD}]",
-    "[oct]",
-    "[bksp]",
-]
 
 
 class BaseInstructionHandler(ABC):
@@ -36,12 +33,12 @@ class NumberInstructionHandler(BaseInstructionHandler):
         return int(f"{value}{parsed}")
 
 
-def StarInstructionHandler(BaseInstructionHandler):
+class StarInstructionHandler(BaseInstructionHandler):
     template = f"[*{WILDCARD}]"
 
     @staticmethod
     def _parse(input: str) -> int:
-        return int(input.replace("[").replace("]").replace("*", ""))
+        return int(input.replace("[", "").replace("]", "").replace("*", ""))
 
     @classmethod
     def process(cls, value: int, input: str) -> int:
@@ -54,7 +51,7 @@ class SlashInstructionHandler(BaseInstructionHandler):
 
     @staticmethod
     def _parse(input: str) -> int:
-        return int(input.replace("[").replace("]").replace("/", ""))
+        return int(input.replace("[", "").replace("]", "").replace("/", ""))
 
     @classmethod
     def process(cls, value: int, input: str) -> int:
@@ -82,7 +79,8 @@ class OctInstructionHandler(BaseInstructionHandler):
     template = "[oct]"
 
     def process(cls, value: int, input: str) -> int:
-        return int(str(value), 8)
+        octal = oct(value)[2:]
+        return int(octal)
 
 
 class BackspaceInstructionHandler(BaseInstructionHandler):
@@ -92,5 +90,33 @@ class BackspaceInstructionHandler(BaseInstructionHandler):
     def process(cls, value: int, input: str) -> int:
         if value < 10:
             return value
-        parsed = str(value)[:-1]
+        stringified = str(value)
+        parsed = stringified[: len(stringified) - 1]
         return int(parsed)
+
+
+mapping = {
+    NumberInstructionHandler.template: NumberInstructionHandler(),
+    StarInstructionHandler.template: StarInstructionHandler(),
+    SlashInstructionHandler.template: SlashInstructionHandler(),
+    TransformInstructionHandler.template: TransformInstructionHandler(),
+    OctInstructionHandler.template: OctInstructionHandler(),
+    BackspaceInstructionHandler.template: BackspaceInstructionHandler(),
+}
+
+
+def task_1(buttons: str):
+    value = 0
+    split = [(i, subn(r"\d+", WILDCARD, i)[0]) for i in buttons.split(" ")]
+    for instruction, template in split:
+        value = mapping[template].process(value, instruction)
+
+    print(value)
+
+
+def main():
+    task_1(PATH_TO_INPUT.read_text().strip())
+
+
+if __name__ == "__main__":
+    main()
