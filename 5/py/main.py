@@ -1,4 +1,4 @@
-import dataclasses
+import itertools
 from abc import ABC, abstractmethod
 from math import floor
 from pathlib import Path
@@ -106,16 +106,25 @@ mapping = {
 
 
 def task_1(buttons: str):
-    value = 0
     split = [(i, subn(r"\d+", WILDCARD, i)[0]) for i in buttons.split(" ")]
-    for instruction, template in split:
-        value = mapping[template].process(value, instruction)
+    total = 0
+    for i in range(1, 4):
+        for combination in itertools.permutations(split, i):
+            value = 0
+            for instruction, template in combination:
+                value = mapping[template].process(value, instruction)
+                print(instruction, value)
+            print()
+            total += value
 
-    print(value)
+    return total
 
 
 def main():
-    task_1(PATH_TO_INPUT.read_text().strip())
+    res = task_1(PATH_TO_INPUT.read_text().strip())
+    print(res)
+    assert res > 7072, "7072 is too low"
+    assert res > 18215, "18215 is too low"
 
 
 if __name__ == "__main__":
