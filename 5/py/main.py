@@ -1,3 +1,4 @@
+import dataclasses
 import itertools
 from abc import ABC, abstractmethod
 from math import floor
@@ -96,7 +97,7 @@ class BackspaceInstructionHandler(BaseInstructionHandler):
         return int(parsed)
 
 
-mapping = {
+mapping: dict[str, BaseInstructionHandler] = {
     NumberInstructionHandler.template: NumberInstructionHandler(),
     BackspaceInstructionHandler.template: BackspaceInstructionHandler(),
     StarInstructionHandler.template: StarInstructionHandler(),
@@ -106,23 +107,43 @@ mapping = {
 }
 
 
+@dataclasses.dataclass(frozen=True)
+class SplitItem:
+    input: str
+    template: str
+    handler: BaseInstructionHandler
+
+
 def task(buttons: str, max_presses: int | None = None, max_value: int | None = None):
     presses_count = max_presses
     vals = buttons.split(" ")
 
-    split = {(i, subn(r"\d+", WILDCARD, i)[0]) for i in vals}
+    split = {
+        SplitItem(
+            i,
+            subn(r"\d+", WILDCARD, i)[0],
+            handler=mapping[subn(r"\d+", WILDCARD, i)[0]],
+        )
+        for i in vals
+    }
     values = set()
     if presses_count is None:
         presses_count = len(split)
-    starting = {}
+    numbers = {i for i in split if i.template == NumberInstructionHandler.template}
+    changers = {
+        i
+        for i in split
+        if i.template == TransformInstructionHandler.template and i.input[:2] == "[0"
+    }
+    firsts = {*numbers, *changers}
 
     for presses in range(presses_count + 1):
         for products in itertools.product(split, repeat=presses):
             value = 0
 
             for product in products:
-                input, template = product
-                result = mapping[template].process(value, input)
+                result = product.handler.process(value, product.input)
+
                 if max_value is not None and result > max_value:
                     break
                 value = result
