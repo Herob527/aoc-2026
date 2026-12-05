@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from math import floor
 from pathlib import Path
 from re import subn
+from os import environ
 
 PATH_TO_INPUT = Path("../input/input.txt")
 
@@ -97,21 +98,23 @@ class BackspaceInstructionHandler(BaseInstructionHandler):
 
 mapping = {
     NumberInstructionHandler.template: NumberInstructionHandler(),
+    BackspaceInstructionHandler.template: BackspaceInstructionHandler(),
     StarInstructionHandler.template: StarInstructionHandler(),
     SlashInstructionHandler.template: SlashInstructionHandler(),
     TransformInstructionHandler.template: TransformInstructionHandler(),
     OctInstructionHandler.template: OctInstructionHandler(),
-    BackspaceInstructionHandler.template: BackspaceInstructionHandler(),
 }
 
 
 def task(buttons: str, max_presses: int | None = None, max_value: int | None = None):
     presses_count = max_presses
+    vals = buttons.split(" ")
 
-    split = {(i, subn(r"\d+", WILDCARD, i)[0]) for i in buttons.split(" ")}
+    split = {(i, subn(r"\d+", WILDCARD, i)[0]) for i in vals}
     values = set()
     if presses_count is None:
         presses_count = len(split)
+    starting = {}
 
     for presses in range(presses_count + 1):
         for products in itertools.product(split, repeat=presses):
@@ -137,8 +140,11 @@ def main():
     task_2 = task(data, max_value=9999)
     print(task_2)
 
+    correct_answer = environ.get("PART_1")
     assert task_1 > 7072, f"{task_1} is too low"
     assert task_1 > 18215, f"{task_1} is too low"
+    if correct_answer is not None:
+        assert task_1 == int(correct_answer), f"{task_1} is invalid"
     # assert res > 900419, f"{res} is too low"
     # assert res == 4268, f"{res} is not equal to 4268"
     # assert res == 35332647, f"{res} is not equal to 35332647"
