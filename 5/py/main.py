@@ -1,4 +1,4 @@
-INSTRUCTIONS = ["[A]", "[*A]", "[/A]", "[A->B]", "[oct]", "[bksp]"]
+INSTRUCTIONS = ["[_]", "[*_]", "[/_]", "[_->_]", "[oct]", "[bksp]"]
 
 
 class InstructionHandler:
