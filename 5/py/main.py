@@ -1,4 +1,12 @@
-INSTRUCTIONS = ["[_]", "[*_]", "[/_]", "[_->_]", "[oct]", "[bksp]"]
+WILDCARD = "_"
+INSTRUCTIONS = [
+    f"[{WILDCARD}]",
+    f"[*{WILDCARD}]",
+    f"[/{WILDCARD}]",
+    f"[{WILDCARD}->{WILDCARD}]",
+    "[oct]",
+    "[bksp]",
+]
 
 
 class InstructionHandler:
