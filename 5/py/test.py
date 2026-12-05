@@ -17,6 +17,8 @@ class InputType(TypedDict):
 
 def test(subtests: Subtests):
     cases: list[InputType] = yaml.safe_load(PATH_TO_TESTS.read_text())
+    values = set()
+
     for case in cases:
         with subtests.test(msg=f"{case["input"]}"):
             value = 0
@@ -25,6 +27,8 @@ def test(subtests: Subtests):
             ]
 
             for instruction, template in split:
-                print(value)
                 value = mapping[template].process(value, instruction)
             assert value == case["result"]
+            values.add(value)
+
+    assert sum(values) == 4268
