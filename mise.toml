@@ -10,8 +10,8 @@ mkdir -p py
 mkdir -p input
 cd py
 uv init --bare
-touch py/main.py
-touch py/test.py
+touch main.py
+touch test.py
 
 uv add pytest pyyaml
 
