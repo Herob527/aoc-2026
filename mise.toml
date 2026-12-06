@@ -8,6 +8,7 @@ mkdir -p {{cwd}}/${usage_day}
 cd {{cwd}}/${usage_day}
 mkdir -p py
 mkdir -p input
+cd py
 uv init --bare
 touch py/main.py
 touch py/test.py
