@@ -1,5 +1,7 @@
 import dataclasses
-import itertools
+import logging
+import logging.config
+import logging.handlers
 from abc import ABC, abstractmethod
 from collections.abc import Generator
 from math import floor
@@ -8,6 +10,11 @@ from pathlib import Path
 from re import subn
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger()
+logger.addHandler(logging.FileHandler("log.log", "w"))
+logger.setLevel(logging.INFO)
+
 
 load_dotenv()
 
@@ -22,8 +29,10 @@ class InputPath:
 
 inputs_paths: dict[str, InputPath] = {
     "test": InputPath(Path("../input/input_test.txt"), max_presses=3, answer=4268),
+    "test_2": InputPath(
+        Path("../input/input_test.txt"), answer=35332647, max_value=9999
+    ),
     "part_2": InputPath(Path("../input/input.txt"), max_value=9999),
-    "test_2": InputPath(Path("../input/input_test.txt"), answer=35332647),
     "part_1": InputPath(
         Path("../input/input.txt"), int(environ.get("PART_1") or "-1"), max_presses=3
     ),
@@ -171,12 +180,13 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
         def iterate(
             arr: list[SplitItem] | None = None,
             index: int = 1,
-        ) -> Generator[list[SplitItem], None, None]:
+        ) -> Generator[list[SplitItem]]:
 
             arr = arr or [first]
 
+            yield arr
+
             if index >= presses_count:
-                yield arr
                 return
 
             for item in items:
@@ -186,9 +196,10 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
             value = 0
             for i in it:
                 new_value = i.handler.process(value, i.input)
-                if max_value is not None and max_value > new_value:
-                    break
+                if max_value is not None and max_value < new_value:
+                    continue
                 value = new_value
+            logger.info(f"{it=}, {len(it)=} ")
             values.add(value)
 
     print(sorted(values))
