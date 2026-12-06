@@ -18,5 +18,7 @@ uv add pytest pyyaml
 git checkout main
 git checkout -b day-${usage_day}-py
 
+git add -A
+
 git commit -m "(Python-${usage_day}) Scaffold"
 '''
