@@ -1,0 +1,24 @@
+[tasks.scaffold_py]
+usage = '''
+arg <day> help="day of aoc"
+'''
+run = '''
+echo ${usage_day}
+mkdir -p {{cwd}}/${usage_day}
+cd {{cwd}}/${usage_day}
+mkdir -p py
+mkdir -p input
+cd py
+uv init --bare
+touch main.py
+touch test.py
+
+uv add pytest pyyaml
+
+git checkout main
+git checkout -b day-${usage_day}-py
+
+git add -A
+
+git commit -m "(Python-${usage_day}) Scaffold"
+'''
