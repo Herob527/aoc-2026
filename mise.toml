@@ -3,10 +3,19 @@ usage = '''
 arg <day> help="day of aoc"
 '''
 run = '''
-mkdir -p ${usage_day}/py
-mkdir -p ${usage_day}/input
-uv init --bare ${usage_day}/py
-touch ${usage_day}/py/main.py
+echo ${usage_day}
+mkdir -p {{cwd}}/${usage_day}
+cd {{cwd}}/${usage_day}
+mkdir -p py
+mkdir -p input
+uv init --bare
+touch py/main.py
+touch py/test.py
 
+uv add pytest pyyaml
 
+git checkout main
+git checkout -b day-${usage_day}-py
+
+git commit -m "(Python-${usage_day}) Scaffold"
 '''
