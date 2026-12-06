@@ -1,9 +1,7 @@
-from typing import TypedDict
-from numbers import Number
-from collections import deque
 import dataclasses
 import itertools
 from abc import ABC, abstractmethod
+from collections.abc import Generator
 from math import floor
 from os import environ
 from pathlib import Path
@@ -23,11 +21,12 @@ class InputPath:
 
 
 inputs_paths: dict[str, InputPath] = {
-    "test": InputPath(Path("../input/input_test.txt"), 4268),
+    "test": InputPath(Path("../input/input_test.txt"), max_presses=3, answer=4268),
+    "part_2": InputPath(Path("../input/input.txt"), max_value=9999),
+    "test_2": InputPath(Path("../input/input_test.txt"), answer=35332647),
     "part_1": InputPath(
         Path("../input/input.txt"), int(environ.get("PART_1") or "-1"), max_presses=3
     ),
-    "part_2": InputPath(Path("../input/input.txt"), max_value=9999),
 }
 
 WILDCARD = "_"
@@ -139,19 +138,10 @@ class SplitItem:
         return self.input
 
 
-def sliding_window(iterable, n):
-    "Collect data into overlapping fixed-length chunks or blocks."
-    # sliding_window('ABCDEFG', 3) → ABC BCD CDE DEF EFG
-    iterator = iter(iterable)
-    window = deque(itertools.islice(iterator, n - 1), maxlen=n)
-    for x in iterator:
-        window.append(x)
-        yield tuple(window)
-
-
 def task(buttons: str, max_presses: int | None = None, max_value: int | None = None):
     presses_count = max_presses
     values = set()
+
     vals = buttons.split(" ")
 
     split = {
@@ -172,31 +162,48 @@ def task(buttons: str, max_presses: int | None = None, max_value: int | None = N
         and i.input.startswith("[0")
     }
     firsts = {*numbers, *transformers}
-    print(firsts)
+    new_split = split.difference(firsts)
 
-    for presses in range(presses_count + 1):
-        for products in itertools.product(split, repeat=presses):
+    for first in firsts:
+        values.add(first.handler.process(0, first.input))
+        items = [first, *new_split, *firsts]
+
+        def iterate(
+            arr: list[SplitItem] | None = None,
+            index: int = 1,
+        ) -> Generator[list[SplitItem], None, None]:
+
+            arr = arr or [first]
+
+            if index >= presses_count:
+                yield arr
+                return
+
+            for item in items:
+                yield from iterate([*arr, item], index + 1)
+
+        for it in iterate():
             value = 0
-
-            for product in products:
-                result = product.handler.process(value, product.input)
-
-                if max_value is not None and result > max_value:
+            for i in it:
+                new_value = i.handler.process(value, i.input)
+                if max_value is not None and max_value > new_value:
                     break
-                value = result
-
+                value = new_value
             values.add(value)
+
+    print(sorted(values))
 
     return sum(values)
 
 
 def main():
     for test, data in inputs_paths.items():
-        print(f"Test {test}")
         task_data = data.path.read_text().strip()
         res = task(task_data, data.max_presses, data.max_value)
         if data.answer is not None:
-            assert res == data.answer, f"{res} is invalid. Answer is {data.answer}"
+            assert (
+                res == data.answer
+            ), f"{test}: {res} is invalid. Answer is {data.answer}"
             print(res)
 
     # task_2 = task(data, max_value=9999)
