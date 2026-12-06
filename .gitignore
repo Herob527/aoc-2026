@@ -10,3 +10,4 @@ wheels/
 .venv
 **/rust/target
 input
+.env
