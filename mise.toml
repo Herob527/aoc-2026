@@ -11,23 +11,24 @@ mkdir -p input
 cd py
 uv init --bare
 touch main.py
-echo """
+cat > main.py <<'PY'
 from pathlib import Path
 
 PATH_TO_FILE = Path("../input/input.txt")
 
+
 def task(input: str):
-  pass
+    pass
+
 
 def main():
-  input = PATH_TO_FILE.read_text().strip()
-  result = task(input)
-  return result
-  
+    input = PATH_TO_FILE.read_text().strip()
+    return task(input)
 
-print(main())
 
-""" > main.py
+if __name__ == "__main__":
+    print(main())
+PY
 touch test.py
 
 uv add pytest pyyaml
