@@ -29,7 +29,17 @@ def main():
 if __name__ == "__main__":
     print(main())
 PY
+
 touch test.py
+cat > test.py <<'PY'
+
+from pathlib import Path
+
+PATH_TO_FILE = Path("../input/test.txt")
+
+def test():
+  input = PATH_TO_FILE.read_text().strip()
+PY
 
 uv add pytest pyyaml
 
