@@ -1,9 +1,16 @@
+from dataclasses import dataclass
 from pathlib import Path
 
 PATH_TO_FILE = Path("../input/input.txt")
 
 
-def task(input: str):
+@dataclass
+class Coordinates:
+    x: int
+    y: int
+
+
+def task(input: str) -> Coordinates:
     pass
 
 
