@@ -1,3 +1,4 @@
+import re
 import string
 from typing import override
 from abc import ABC, abstractmethod
@@ -43,8 +44,8 @@ class RefWildcard(Wildcard):
     expected_characters = string.ascii_uppercase
 
 
-def tokenize(line: str):
-    return line.split(" ")
+def tokenize(line: str) -> list[str]:
+    return re.split(r"[ ,]", line)
 
 
 @dataclass
@@ -81,6 +82,12 @@ class AtInstruction(Instruction):
     @classmethod
     def parse(cls, val: str):
         tokenized = tokenize(val)
+        found_tokens = []
+        for index, i in enumerate(tokenized):
+            if cls.template[index] == i:
+                continue
+            found_tokens.append(i)
+        print(i)
 
 
 @dataclass
@@ -95,8 +102,12 @@ class OffsetInstruction(Instruction):
     @classmethod
     def parse(cls, val: str):
         tokenized = tokenize(val)
-        for index, i in enumerate(cls.template):
-            print(i)
+        found_tokens = []
+        for index, i in enumerate(tokenized):
+            if cls.template[index] == i:
+                continue
+            found_tokens.append(i)
+        print(i)
 
 
 @dataclass
@@ -109,9 +120,17 @@ class BetweenInstruction(Instruction):
     @classmethod
     def parse(cls, val: str):
         tokenized = tokenize(val)
+        found_tokens = []
+        for index, i in enumerate(tokenized):
+            if cls.template[index] == i:
+                continue
+            found_tokens.append(i)
+        print(i)
 
 
 def task(input: str) -> Coordinates:
+
+    print(Instruction.__subclasses__())
     for i in input.splitlines():
         result = [j.parse(i) for j in Instruction.__subclasses__()]
 
