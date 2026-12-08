@@ -7,12 +7,12 @@ PATH_TO_FILE = Path("../input/test.yml")
 
 
 class TestData(TypedDict):
-    instruction: str
+    instructions: str
     coordinates: Coordinates
 
 
 def test():
     input = PATH_TO_FILE.read_text().strip()
-    data: TestData = yaml.parse(input)
-    result = task(data["instruction"])
+    data: TestData = yaml.safe_load(input)
+    result = task(data["instructions"])
     assert result == Coordinates
