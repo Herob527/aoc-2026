@@ -135,16 +135,21 @@ class BetweenInstruction(Instruction):
 def task(input: str) -> Coordinates:
 
     script = []
+    knows_positions: dict[str, Coordinates] = {}
 
     for line in input.splitlines():
-        results = next(
-            x.value
+        instance, data = next(
+            (x[0], x[1].value)
             for x in [
-                instruction.parse(line) for instruction in Instruction.__subclasses__()
+                (instruction, instruction.parse(line))
+                for instruction in Instruction.__subclasses__()
             ]
-            if x.value is not None
+            if x[1].value is not None
         )
-        print(f"{results=}")
+        if instance is AtInstruction:
+            name, x, y = (i[1] for i in data)
+            knows_positions[name] = Coordinates(int(x), int(y))
+    print(knows_positions)
 
     pass
 
