@@ -126,23 +126,25 @@ class OffsetInstruction(Instruction):
 class BetweenInstruction(Instruction):
     refs: list[str] = field(default_factory=list)
     template: ClassVar[list[str]] = tokenize(
-        f"{RefToken.value} is between {RefToken.value} and {RefToken.value}"
+        f"{NameToken.value} is between {RefToken.value} and {RefToken.value}"
     )
 
-    tokens: ClassVar[list[type[Token]]] = [RefToken, RefToken, RefToken]
+    tokens: ClassVar[list[type[Token]]] = [NameToken, RefToken, RefToken]
 
 
 def task(input: str) -> Coordinates:
 
+    script = []
+
     for line in input.splitlines():
-        results = [
+        results = next(
             x.value
             for x in [
                 instruction.parse(line) for instruction in Instruction.__subclasses__()
             ]
             if x.value is not None
-        ]
-        print(f"{line=} {results=}")
+        )
+        print(f"{results=}")
 
     pass
 
