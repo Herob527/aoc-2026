@@ -8,40 +8,37 @@ from pathlib import Path
 PATH_TO_FILE = Path("../input/input.txt")
 
 
-class Wildcard(ABC):
+class Token(ABC):
+    pattern: ClassVar[str]
+
     @property
     @abstractmethod
     def value(self):
         pass
 
-    @property
-    @abstractmethod
-    def expected_characters(self) -> str:
-        pass
+    def __str__(self):
+        return self.value
 
 
 @dataclass(frozen=True)
-class NameWildcard(Wildcard):
-    value = ">"
-    expected_characters = string.ascii_uppercase
+class NameToken(Token):
+    value: ClassVar[str] = ">"
+    pattern: ClassVar[str] = r"([A-Z]+)"
 
 
 @dataclass(frozen=True)
-class SignWildcard(Wildcard):
-    value = "<"
-    expected_characters = "-+"
+class NumberToken(Token):
+    value: ClassVar[str] = "?"
+    pattern: ClassVar[str] = r"([-+])?(\d+)"
 
 
 @dataclass(frozen=True)
-class NumberWildcard(Wildcard):
-    value = "?"
-    expected_characters = string.digits
+class RefToken(Token):
+    value: ClassVar[str] = ":"
+    pattern: ClassVar[str] = r"([A-Z]+)"
 
 
-@dataclass(frozen=True)
-class RefWildcard(Wildcard):
-    value = ":"
-    expected_characters = string.ascii_uppercase
+known_tokens = {i.value: i for i in Token.__subclasses__()}
 
 
 def tokenize(line: str) -> list[str]:
@@ -54,9 +51,19 @@ class Coordinates:
     y: int
 
 
+@dataclass
+class Result[T]:
+    value: T | None = None
+    is_err: bool | None = None
+
+
+type ParseResults = list[tuple[type[Token], str]]
+
+
 class Instruction:
 
     template: ClassVar[list[str]]
+    tokens: ClassVar[list[type[Token]]]
 
     @property
     @abstractmethod
@@ -64,50 +71,78 @@ class Instruction:
         pass
 
     @classmethod
-    def parse(cls, val: str) -> Self:
+    def parse(cls, val: str) -> Result[ParseResults]:
         tokenized = tokenize(val)
         template = cls.template
-        print(template)
-        found_tokens = []
+        found_tokens: ParseResults = []
+        if len(tokenized) != len(template):
+            return Result(is_err=True)
         for index, i in enumerate(template):
             token = tokenized[index]
-            print(token)
-        pass
+            if token == i:
+                continue
+            for key, instance in known_tokens.items():
+                is_matching_pattern = re.match(instance.pattern, token) is not None
+                if i != key:
+                    continue
+                new_item = (instance, token)
+                if is_matching_pattern and new_item not in found_tokens:
+                    found_tokens.append(new_item)
+                    break
+
+        if len(found_tokens) != len(cls.tokens):
+            return Result(is_err=True)
+
+        return Result(found_tokens)
 
 
 @dataclass
 class AtInstruction(Instruction):
     name: str = ""
-    position: Coordinates = field(default_factory=Coordinates)
+
     template: ClassVar[list[str]] = tokenize(
-        f"{NameWildcard.value} is at {NumberWildcard.value},{NumberWildcard.value}"
+        f"{NameToken.value} is at {NumberToken.value},{NumberToken.value}"
     )
+
+    tokens: ClassVar[list[type[Token]]] = [NameToken, NumberToken, NumberToken]
 
 
 @dataclass
 class OffsetInstruction(Instruction):
     ref: str = ""
     name: str = ""
-    position: Coordinates = field(default_factory=Coordinates)
     template: ClassVar[list[str]] = tokenize(
-        f"{NameWildcard.value} is {SignWildcard.value}{NumberWildcard.value},{SignWildcard.value}{NumberWildcard.value} from {RefWildcard.value}"
+        f"{NameToken.value} is {NumberToken.value},{NumberToken.value} from {RefToken.value}"
     )
+    tokens: ClassVar[list[type[Token]]] = [
+        NameToken,
+        NumberToken,
+        NumberToken,
+        RefToken,
+    ]
 
 
 @dataclass
 class BetweenInstruction(Instruction):
     refs: list[str] = field(default_factory=list)
     template: ClassVar[list[str]] = tokenize(
-        f"{RefWildcard.value} is between {RefWildcard.value} and {RefWildcard.value}"
+        f"{RefToken.value} is between {RefToken.value} and {RefToken.value}"
     )
+
+    tokens: ClassVar[list[type[Token]]] = [RefToken, RefToken, RefToken]
 
 
 def task(input: str) -> Coordinates:
 
     for line in input.splitlines():
         results = [
-            instruction.parse(line) for instruction in Instruction.__subclasses__()
+            x.value
+            for x in [
+                instruction.parse(line) for instruction in Instruction.__subclasses__()
+            ]
+            if x.value is not None
         ]
+        print(f"{line=} {results=}")
 
     pass
 
