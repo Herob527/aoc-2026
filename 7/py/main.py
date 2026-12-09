@@ -1,6 +1,6 @@
 import re
 import string
-from typing import override
+from typing import override, Self, ClassVar
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -54,20 +54,24 @@ class Coordinates:
     y: int
 
 
-class Instruction(ABC):
+class Instruction:
+
+    template: ClassVar[list[str]]
+
     @property
     @abstractmethod
     def name(self) -> str:
         pass
 
-    @property
-    @abstractmethod
-    def template(self) -> str:
-        pass
-
     @classmethod
-    @abstractmethod
-    def parse(cls, val: str) -> Instruction:
+    def parse(cls, val: str) -> Self:
+        tokenized = tokenize(val)
+        template = cls.template
+        print(template)
+        found_tokens = []
+        for index, i in enumerate(template):
+            token = tokenized[index]
+            print(token)
         pass
 
 
@@ -75,19 +79,9 @@ class Instruction(ABC):
 class AtInstruction(Instruction):
     name: str = ""
     position: Coordinates = field(default_factory=Coordinates)
-    template = tokenize(
+    template: ClassVar[list[str]] = tokenize(
         f"{NameWildcard.value} is at {NumberWildcard.value},{NumberWildcard.value}"
     )
-
-    @classmethod
-    def parse(cls, val: str):
-        tokenized = tokenize(val)
-        found_tokens = []
-        for index, i in enumerate(tokenized):
-            if cls.template[index] == i:
-                continue
-            found_tokens.append(i)
-        print(i)
 
 
 @dataclass
@@ -95,44 +89,25 @@ class OffsetInstruction(Instruction):
     ref: str = ""
     name: str = ""
     position: Coordinates = field(default_factory=Coordinates)
-    template = tokenize(
+    template: ClassVar[list[str]] = tokenize(
         f"{NameWildcard.value} is {SignWildcard.value}{NumberWildcard.value},{SignWildcard.value}{NumberWildcard.value} from {RefWildcard.value}"
     )
-
-    @classmethod
-    def parse(cls, val: str):
-        tokenized = tokenize(val)
-        found_tokens = []
-        for index, i in enumerate(tokenized):
-            if cls.template[index] == i:
-                continue
-            found_tokens.append(i)
-        print(i)
 
 
 @dataclass
 class BetweenInstruction(Instruction):
     refs: list[str] = field(default_factory=list)
-    template = tokenize(
+    template: ClassVar[list[str]] = tokenize(
         f"{RefWildcard.value} is between {RefWildcard.value} and {RefWildcard.value}"
     )
-
-    @classmethod
-    def parse(cls, val: str):
-        tokenized = tokenize(val)
-        found_tokens = []
-        for index, i in enumerate(tokenized):
-            if cls.template[index] == i:
-                continue
-            found_tokens.append(i)
-        print(i)
 
 
 def task(input: str) -> Coordinates:
 
-    print(Instruction.__subclasses__())
-    for i in input.splitlines():
-        result = [j.parse(i) for j in Instruction.__subclasses__()]
+    for line in input.splitlines():
+        results = [
+            instruction.parse(line) for instruction in Instruction.__subclasses__()
+        ]
 
     pass
 
