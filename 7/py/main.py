@@ -1,9 +1,10 @@
+import pprint
 import re
-import string
-from typing import override, Self, ClassVar
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import GeneratorType
+from typing import ClassVar, overload
 
 PATH_TO_FILE = Path("../input/input.txt")
 
@@ -45,10 +46,39 @@ def tokenize(line: str) -> list[str]:
     return re.split(r"[ ,]", line)
 
 
-@dataclass
+@dataclass(frozen=True)
 class Coordinates:
     x: int
     y: int
+
+    def point_between(self, another: Coordinates) -> Coordinates:
+        new_x = abs(another.x + self.x) // 2
+        new_y = abs(another.y + self.y) // 2
+        return Coordinates(new_x, new_y)
+
+    @overload
+    def translate(
+        self, value: int | None = None, y: int | None = None
+    ) -> Coordinates: ...
+
+    @overload
+    def translate(self, value: Coordinates) -> Coordinates: ...
+
+    def translate(
+        self,
+        value: int | Coordinates | None = None,
+        y: int | None = None,
+    ) -> Coordinates:
+        if isinstance(value, Coordinates):
+            return Coordinates(
+                x=self.x + value.x,
+                y=self.y + value.y,
+            )
+
+        return Coordinates(
+            x=self.x if value is None else self.x + value,
+            y=self.y if y is None else self.y + y,
+        )
 
 
 @dataclass
@@ -63,7 +93,7 @@ type ParseResults = list[tuple[type[Token], str]]
 class Instruction:
 
     template: ClassVar[list[str]]
-    tokens: ClassVar[list[type[Token]]]
+    tokens: ClassVar[tuple[type[Token], ...]]
 
     @property
     @abstractmethod
@@ -96,7 +126,7 @@ class Instruction:
         return Result(found_tokens)
 
 
-@dataclass
+@dataclass(frozen=True)
 class AtInstruction(Instruction):
     name: str = ""
 
@@ -104,37 +134,37 @@ class AtInstruction(Instruction):
         f"{NameToken.value} is at {NumberToken.value},{NumberToken.value}"
     )
 
-    tokens: ClassVar[list[type[Token]]] = [NameToken, NumberToken, NumberToken]
+    tokens = (NameToken, NumberToken, NumberToken)
 
 
-@dataclass
+@dataclass(frozen=True)
 class OffsetInstruction(Instruction):
     ref: str = ""
     name: str = ""
     template: ClassVar[list[str]] = tokenize(
         f"{NameToken.value} is {NumberToken.value},{NumberToken.value} from {RefToken.value}"
     )
-    tokens: ClassVar[list[type[Token]]] = [
+    tokens = (
         NameToken,
         NumberToken,
         NumberToken,
         RefToken,
-    ]
+    )
 
 
-@dataclass
+@dataclass(frozen=True)
 class BetweenInstruction(Instruction):
     refs: list[str] = field(default_factory=list)
     template: ClassVar[list[str]] = tokenize(
         f"{NameToken.value} is between {RefToken.value} and {RefToken.value}"
     )
 
-    tokens: ClassVar[list[type[Token]]] = [NameToken, RefToken, RefToken]
+    tokens = (NameToken, RefToken, RefToken)
 
 
-def task(input: str) -> Coordinates:
+def task(input: str) -> dict[str, Coordinates]:
 
-    script = []
+    script = set[tuple[type[Instruction], tuple[str, ...]]]()
     knows_positions: dict[str, Coordinates] = {}
 
     for line in input.splitlines():
@@ -149,14 +179,47 @@ def task(input: str) -> Coordinates:
         if instance is AtInstruction:
             name, x, y = (i[1] for i in data)
             knows_positions[name] = Coordinates(int(x), int(y))
-    print(knows_positions)
+        else:
+            data = (instance, tuple(i[1] for i in data))
+            script.add(data)
 
-    pass
+    while len(script) != 0:
+        new_script = {*script}
+        for instruction, data in script:
+            name, *rest = data
+            if instruction is BetweenInstruction:
+                ref_1, ref_2 = rest
+                if ref_1 not in knows_positions or ref_2 not in knows_positions:
+                    continue
+                first_known, second_known = (
+                    knows_positions[ref_1],
+                    knows_positions[ref_2],
+                )
+                between = first_known.point_between(second_known)
+                knows_positions[name] = between
+
+            elif instruction is OffsetInstruction:
+                x, y, ref = rest
+                offset = Coordinates(int(x), int(y))
+                if int(x) == int(y) == 0:
+                    new_script.remove((instruction, data))
+                    continue
+                if ref not in knows_positions:
+                    continue
+                base_coords = knows_positions[ref]
+                knows_positions[name] = base_coords.translate(offset)
+            if name in knows_positions:
+                new_script.remove((instruction, data))
+        script = new_script
+    return knows_positions
 
 
 def main():
     input = PATH_TO_FILE.read_text().strip()
-    return task(input)
+    result = task(input)
+
+    positions = result["SHOVEL"]
+    return positions
 
 
 if __name__ == "__main__":
