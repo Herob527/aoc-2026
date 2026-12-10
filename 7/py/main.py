@@ -1,3 +1,6 @@
+from itertools import chain
+import dataclasses
+from collections import defaultdict
 import pprint
 import re
 from abc import ABC, abstractmethod
@@ -162,10 +165,47 @@ class BetweenInstruction(Instruction):
     tokens = (NameToken, RefToken, RefToken)
 
 
+@dataclasses.dataclass()
+class InstructionTreeRoot:
+    branches: list[InstructionBranch]
+
+    def append(self, instruction: InstructionBranch):
+        self.branches.append(instruction)
+
+    def find_field_by_name(self, name: str) -> InstructionBranch | None:
+        branches = []
+        for i in self.branches:
+            if i.name == name:
+                return i
+            for j in i.depending:
+                if j.name == name:
+                    return j
+                branches.extend(i.depending)
+        for i in branches:
+            res = self.find_field_by_name(i.name)
+            if res is not None and res.name == name:
+                return res
+        return None
+
+
+@dataclasses.dataclass()
+class InstructionBranch:
+    name: str
+    coordinates: Coordinates | None = None
+    parent_name: str | None = None
+    field_type: type[Instruction] = field(default_factory=lambda: Instruction)
+    field_data: list[str] = field(default_factory=list)
+    depending: list[InstructionBranch] = field(default_factory=list)
+
+    def append(self, instruction: InstructionBranch):
+        self.depending.append(instruction)
+
+
 def task(input: str) -> dict[str, Coordinates]:
 
-    script = set[tuple[type[Instruction], tuple[str, ...]]]()
+    instructions: dict[str, tuple[type[Instruction], tuple[str, ...]]] = {}
     knows_positions: dict[str, Coordinates] = {}
+    deps: dict[str, list[tuple[type[Instruction], tuple[str, ...]]]] = defaultdict(list)
 
     for line in input.splitlines():
         instance, data = next(
@@ -176,41 +216,77 @@ def task(input: str) -> dict[str, Coordinates]:
             ]
             if x[1].value is not None
         )
+        name, *rest = (i[1] for i in data)
+
         if instance is AtInstruction:
-            name, x, y = (i[1] for i in data)
+            x, y = rest
             knows_positions[name] = Coordinates(int(x), int(y))
         else:
-            data = (instance, tuple(i[1] for i in data))
-            script.add(data)
+            instructions[name] = (instance, tuple(rest))
+        if instance is BetweenInstruction:
+            ref_1, ref_2 = rest
+            deps[name].append((instance, (ref_1, ref_2)))
 
-    while len(script) != 0:
-        new_script = {*script}
-        for instruction, data in script:
-            name, *rest = data
-            if instruction is BetweenInstruction:
-                ref_1, ref_2 = rest
-                if ref_1 not in knows_positions or ref_2 not in knows_positions:
-                    continue
-                first_known, second_known = (
-                    knows_positions[ref_1],
-                    knows_positions[ref_2],
+        elif instance is OffsetInstruction:
+            _, _, ref = rest
+            deps[name].append((instance, (ref,)))
+
+    roots = InstructionTreeRoot([])
+
+    for key, value in knows_positions.items():
+        root: InstructionBranch | None = None
+
+        def search_deps(
+            name: str = key, prev_name: str | None = None
+        ) -> GeneratorType[InstructionBranch, None, None]:
+            layer_deps = []
+            print(name, prev_name)
+            for dep_key, dep_vals in deps.items():
+                instruction, dep = dep_vals[0]
+                if name in dep:
+                    layer_deps.append((instruction, dep_key))
+            if len(layer_deps) == 0:
+                yield InstructionBranch(
+                    name,
+                    None,
+                    parent_name=prev_name,
+                    field_type=(
+                        instructions[name][0] if name in instructions else AtInstruction
+                    ),
+                    field_data=(
+                        list(instructions[name][1]) if name in instructions else []
+                    ),
+                    depending=[],
                 )
-                between = first_known.point_between(second_known)
-                knows_positions[name] = between
+                return
 
-            elif instruction is OffsetInstruction:
-                x, y, ref = rest
-                offset = Coordinates(int(x), int(y))
-                if int(x) == int(y) == 0:
-                    new_script.remove((instruction, data))
-                    continue
-                if ref not in knows_positions:
-                    continue
-                base_coords = knows_positions[ref]
-                knows_positions[name] = base_coords.translate(offset)
-            if name in knows_positions:
-                new_script.remove((instruction, data))
-        script = new_script
+            trees = []
+            for _, dep_key in layer_deps:
+                trees.extend(list(search_deps(dep_key, prev_name=name)))
+
+            yield InstructionBranch(
+                name,
+                None,
+                parent_name=prev_name,
+                field_type=(
+                    instructions[name][0] if name in instructions else AtInstruction
+                ),
+                field_data=list(instructions[name][1]) if name in instructions else [],
+                depending=trees,
+            )
+
+        for i in search_deps(
+            key,
+        ):
+            if root is None:
+                root = i
+                i.coordinates = value
+            else:
+                root.append(i)
+        if root is not None:
+            roots.append(root)
+    pprint.pprint(roots)
+
     return knows_positions
 
 
