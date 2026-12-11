@@ -1,7 +1,9 @@
+import logging
+import itertools
 import time
 from itertools import chain
 import dataclasses
-from collections import defaultdict
+from collections import defaultdict, Counter
 import pprint
 import re
 from abc import ABC, abstractmethod
@@ -11,6 +13,10 @@ from types import GeneratorType
 from typing import ClassVar, overload
 
 PATH_TO_FILE = Path("../input/input.txt")
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+logger.addHandler(logging.FileHandler("log.txt", "w"))
 
 
 class Token(ABC):
@@ -155,6 +161,11 @@ class OffsetInstruction(Instruction):
         RefToken,
     )
 
+    def handler(
+        self, coordinate_1: Coordinates, coordinate_2: Coordinates
+    ) -> Coordinates:
+        return coordinate_1.translate(coordinate_2)
+
 
 @dataclass(frozen=True)
 class BetweenInstruction(Instruction):
@@ -164,6 +175,11 @@ class BetweenInstruction(Instruction):
     )
 
     tokens = (NameToken, RefToken, RefToken)
+
+    def handler(
+        self, coordinate_1: Coordinates, coordinate_2: Coordinates
+    ) -> Coordinates:
+        return coordinate_1.point_between(coordinate_2)
 
 
 @dataclasses.dataclass()
@@ -177,56 +193,26 @@ class InstructionTreeRoot:
     def append(self, instruction: InstructionBranch):
         self.branches.append(instruction)
 
+    def append_to(self, instruction: InstructionBranch, parent_value: str):
+        parent_node = self.find_field_by_name(parent_value)
+        if parent_node is None:
+            raise ValueError(f"Node with value {parent_value} was not found")
+        parent_node.append(instruction)
+
     def find_field_by_name(self, name: str) -> InstructionBranch | None:
         branches = []
         for i in self.branches:
             if i.name == name:
                 return i
-            for j in i.depending:
+            for j in i.branches:
                 if j.name == name:
                     return j
-                branches.extend(i.depending)
+                branches.extend(i.branches)
         for i in branches:
             res = self.find_field_by_name(i.name)
             if res is not None and res.name == name:
                 return res
         return None
-
-    def calculate_positions(self, starting: InstructionBranch | None = None) -> bool:
-        if starting is None:
-            for i in self.branches:
-                if i.field_type is AtInstruction:
-                    self.known_positions[i.name] = (
-                        i.coordinates  # ty: ignore[invalid-assignment]
-                    )
-                    for j in i.depending:
-                        self.calculate_positions(j)
-        else:
-            if starting.field_type is OffsetInstruction:
-                [x, y, ref] = starting.field_data
-
-                field = self.known_positions.get(ref)
-                if field is None:
-                    print(f"field {ref} not found")
-                    return True
-                new_coords = field.translate(int(x), int(y))
-
-                self.known_positions[starting.name] = new_coords
-            if starting.field_type is BetweenInstruction:
-                data = [
-                    i
-                    for i in [self.known_positions.get(i) for i in starting.field_data]
-                    if i is not None
-                ]
-                if len(data) == 2:
-                    ref_1, ref_2 = data
-                    new_coords = ref_1.point_between(ref_2)
-                    self.known_positions[starting.name] = new_coords
-                else:
-                    return True
-            for i in starting.depending:
-                self.calculate_positions(i)
-        return False
 
 
 @dataclasses.dataclass()
@@ -234,23 +220,17 @@ class InstructionBranch:
     name: str
     coordinates: Coordinates | None = None
     parent_name: str | None = None
-    field_type: type[Instruction] = field(default_factory=lambda: Instruction)
-    field_data: list[str] = field(default_factory=list)
-    depending: list[InstructionBranch] = field(default_factory=list)
+    branches: list[InstructionBranch] = field(default_factory=list)
 
     def append(self, instruction: InstructionBranch):
-        self.depending.append(instruction)
-
-    def convert_to_at(self, coords: Coordinates):
-        self.field_type = AtInstruction
-        self.coordinates = coords
+        self.branches.append(instruction)
 
 
 def task(input: str) -> dict[str, Coordinates]:
 
-    instructions: dict[str, tuple[type[Instruction], tuple[str, ...]]] = {}
     knows_positions: dict[str, Coordinates] = {}
-    deps: dict[str, list[tuple[type[Instruction], tuple[str, ...]]]] = defaultdict(list)
+    to_compute: dict[str, tuple[type[Instruction], tuple[str, ...]]] = defaultdict()
+    refs = defaultdict[str, list[str]](list)
 
     for line in input.splitlines():
         instance, data = next(
@@ -266,90 +246,74 @@ def task(input: str) -> dict[str, Coordinates]:
         if instance is AtInstruction:
             x, y = rest
             knows_positions[name] = Coordinates(int(x), int(y))
-        else:
-            instructions[name] = (instance, tuple(rest))
+            continue
         if instance is BetweenInstruction:
             ref_1, ref_2 = rest
-            deps[name].append((instance, (ref_1, ref_2)))
+            to_compute[name] = (instance, (ref_1, ref_2))
+            refs[name].append(ref_1)
+            refs[name].append(ref_2)
 
         elif instance is OffsetInstruction:
-            _, _, ref = rest
-            deps[name].append((instance, (ref,)))
-
-    roots = InstructionTreeRoot([])
-
-    for key, value in knows_positions.items():
-        root: InstructionBranch | None = None
-
-        def search_deps(
-            name: str = key, prev_name: str | None = None
-        ) -> GeneratorType[InstructionBranch, None, None]:
-            layer_deps = []
-            for dep_key, dep_vals in deps.items():
-                instruction, dep = dep_vals[0]
-                if name in dep:
-                    layer_deps.append((instruction, dep_key))
-            if len(layer_deps) == 0:
-                print(f"{name=}, {name in instructions=}, {name in knows_positions=}")
-                if name in instructions:
-                    yield InstructionBranch(
-                        name,
-                        coordinates=knows_positions.get(name, None),
-                        parent_name=prev_name,
-                        field_type=(instructions[name][0]),
-                        field_data=(list(instructions[name][1])),
-                        depending=[],
-                    )
-                elif name in knows_positions:
-                    yield InstructionBranch(
-                        name,
-                        coordinates=knows_positions.get(name, None),
-                        parent_name=prev_name,
-                        field_type=AtInstruction,
-                        field_data=[],
-                        depending=[],
-                    )
-                return
-
-            trees = []
-            for _, dep_key in layer_deps:
-                trees.extend(list(search_deps(dep_key, prev_name=name)))
-
-            yield InstructionBranch(
-                name,
-                None,
-                parent_name=prev_name,
-                field_type=(
-                    instructions[name][0] if name in instructions else AtInstruction
+            x, y, ref = rest
+            refs[name].append(ref)
+            to_compute[name] = (
+                instance,
+                (
+                    x,
+                    y,
+                    ref,
                 ),
-                field_data=list(instructions[name][1]) if name in instructions else [],
-                depending=trees,
             )
 
-        for i in search_deps(
-            key,
-        ):
-            if root is None:
-                root = i
-                i.coordinates = value
+    base_roots = [InstructionBranch(i[0], i[1]) for i in knows_positions.items()]
+
+    roots = InstructionTreeRoot(base_roots)
+
+    while len(to_compute) > 0:
+        computed = set[str]()
+        failed = {}
+        reasons = {"ref_1": {}, "ref_2": {}, "ref": {}}
+        for name, vals in to_compute.items():
+            if name in knows_positions:
+                computed.add(name)
+                continue
+            instruction_type, params = vals
+            if instruction_type is BetweenInstruction:
+                ref_1, ref_2 = [knows_positions.get(i) for i in params]
+                if ref_1 is None or ref_1 is None:
+                    failed[name] = vals
+                    reasons["ref_1"][name] = vals
+                    continue
+                if ref_2 is None or ref_2 is None:
+                    failed[name] = vals
+                    reasons["ref_2"][name] = vals
+                    continue
+                new_coords = ref_1.point_between(ref_2)
+                knows_positions[name] = new_coords
+                computed.add(name)
+
+            elif instruction_type is OffsetInstruction:
+                x, y, ref = params
+                ref_tree = knows_positions.get(ref)
+                if ref_tree is None:
+                    failed[name] = vals
+                    reasons["ref"][name] = vals
+                    continue
+                offset_coords = Coordinates(int(x), int(y))
+                new_coords = ref_tree.translate(offset_coords)
+                knows_positions[name] = new_coords
+                computed.add(name)
             else:
-                root.append(i)
-        if root is not None:
-            roots.append(root)
+                raise Exception("Unsupported exception")
 
-    roots.calculate_positions()
-    all_keys = {*knows_positions.keys()}
-    root_positions = {*roots.get_known_positions()}
-    diff = all_keys.difference(root_positions)
+        for i in computed:
+            to_compute.pop(i, None)
+        for key, val in failed.items():
+            to_compute[key] = val
+        if len(computed) == 0:
+            break
 
-    while len(diff) != 0:
-        roots.calculate_positions()
-        root_positions = {*roots.get_known_positions()}
-        diff = all_keys.difference(root_positions)
-        print()
-        time.sleep(1)
-
-    return roots.get_known_positions()
+    return knows_positions
 
 
 def main():
