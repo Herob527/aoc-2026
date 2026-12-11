@@ -1,3 +1,4 @@
+import time
 from itertools import chain
 import dataclasses
 from collections import defaultdict
@@ -168,6 +169,10 @@ class BetweenInstruction(Instruction):
 @dataclasses.dataclass()
 class InstructionTreeRoot:
     branches: list[InstructionBranch]
+    known_positions: dict[str, Coordinates] = field(default_factory=dict)
+
+    def get_known_positions(self) -> dict[str, Coordinates]:
+        return self.known_positions
 
     def append(self, instruction: InstructionBranch):
         self.branches.append(instruction)
@@ -187,41 +192,40 @@ class InstructionTreeRoot:
                 return res
         return None
 
-    def calculate_positions(self, starting: InstructionBranch | None = None):
+    def calculate_positions(self, starting: InstructionBranch | None = None) -> bool:
         if starting is None:
             for i in self.branches:
                 if i.field_type is AtInstruction:
+                    self.known_positions[i.name] = (
+                        i.coordinates  # ty: ignore[invalid-assignment]
+                    )
                     for j in i.depending:
                         self.calculate_positions(j)
         else:
-            print(starting.field_type)
             if starting.field_type is OffsetInstruction:
                 [x, y, ref] = starting.field_data
 
-                field = self.find_field_by_name(ref)
-                if field is None or field.coordinates is None:
+                field = self.known_positions.get(ref)
+                if field is None:
                     print(f"field {ref} not found")
                     return True
-                new_coords = field.coordinates.translate(int(x), int(y))
+                new_coords = field.translate(int(x), int(y))
 
-                starting.convert_to_at(new_coords)
-                for i in starting.depending:
-                    self.calculate_positions(i)
+                self.known_positions[starting.name] = new_coords
             if starting.field_type is BetweenInstruction:
                 data = [
-                    j
-                    for j in [self.find_field_by_name(i) for i in starting.field_data]
-                    if j is not None and j.coordinates is not None
+                    i
+                    for i in [self.known_positions.get(i) for i in starting.field_data]
+                    if i is not None
                 ]
-
                 if len(data) == 2:
                     ref_1, ref_2 = data
-                    if ref_1.coordinates is None or ref_2.coordinates is None:
-                        return True
-                    new_coords = ref_1.coordinates.translate(ref_2.coordinates)
-                    starting.convert_to_at(new_coords)
+                    new_coords = ref_1.point_between(ref_2)
+                    self.known_positions[starting.name] = new_coords
                 else:
                     return True
+            for i in starting.depending:
+                self.calculate_positions(i)
         return False
 
 
@@ -286,18 +290,25 @@ def task(input: str) -> dict[str, Coordinates]:
                 if name in dep:
                     layer_deps.append((instruction, dep_key))
             if len(layer_deps) == 0:
-                yield InstructionBranch(
-                    name,
-                    None,
-                    parent_name=prev_name,
-                    field_type=(
-                        instructions[name][0] if name in instructions else AtInstruction
-                    ),
-                    field_data=(
-                        list(instructions[name][1]) if name in instructions else []
-                    ),
-                    depending=[],
-                )
+                print(f"{name=}, {name in instructions=}, {name in knows_positions=}")
+                if name in instructions:
+                    yield InstructionBranch(
+                        name,
+                        coordinates=knows_positions.get(name, None),
+                        parent_name=prev_name,
+                        field_type=(instructions[name][0]),
+                        field_data=(list(instructions[name][1])),
+                        depending=[],
+                    )
+                elif name in knows_positions:
+                    yield InstructionBranch(
+                        name,
+                        coordinates=knows_positions.get(name, None),
+                        parent_name=prev_name,
+                        field_type=AtInstruction,
+                        field_data=[],
+                        depending=[],
+                    )
                 return
 
             trees = []
@@ -326,20 +337,29 @@ def task(input: str) -> dict[str, Coordinates]:
         if root is not None:
             roots.append(root)
 
-    calc_pos = roots.calculate_positions()
-    while calc_pos:
-        calc_pos = roots.calculate_positions()
-    pprint.pprint(roots)
+    roots.calculate_positions()
+    all_keys = {*knows_positions.keys()}
+    root_positions = {*roots.get_known_positions()}
+    diff = all_keys.difference(root_positions)
 
-    return knows_positions
+    while len(diff) != 0:
+        roots.calculate_positions()
+        root_positions = {*roots.get_known_positions()}
+        diff = all_keys.difference(root_positions)
+        print()
+        time.sleep(1)
+
+    return roots.get_known_positions()
 
 
 def main():
     input = PATH_TO_FILE.read_text().strip()
-    result = task(input)
+    positions = task(input)
 
-    positions = result["SHOVEL"]
-    return positions
+    shovel = positions["SHOVEL"]
+    x = positions["X"]
+
+    return {"shovel": shovel, "X": x}
 
 
 if __name__ == "__main__":
