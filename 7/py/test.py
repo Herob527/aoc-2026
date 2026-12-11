@@ -24,4 +24,4 @@ def test(subtests: Subtests):
     result = task(data["instructions"])
     for key, coords in data["results"].items():
         with subtests.test(f"Expected {key} to be at {coords}"):
-            assert result[key] == Coordinates(x=coords["x"], y=coords["y"])
+            assert Coordinates(x=coords["x"], y=coords["y"]) == result[key]
